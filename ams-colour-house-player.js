@@ -29,16 +29,59 @@
     return m + ':' + (s < 10 ? '0' : '') + s;
   }
 
+  function currentSlug() {
+    var path = (location.pathname || '/').toLowerCase();
+    path = path.replace(/\/index\.html$/, '/').replace(/\.html$/, '');
+    var parts = path.split('/').filter(Boolean);
+    var base = String(CFG.basePath || '').replace(/^\/|\/$/g, '').toLowerCase();
+    if (base && parts[0] === base) parts = parts.slice(1);
+    return parts.length ? parts[parts.length - 1] : '';
+  }
+
+  function resolveTrack(key) {
+    if (key == null || key === '') return 0;
+    if (typeof key === 'number' && !isNaN(key)) {
+      return Math.max(0, Math.min(tracks.length - 1, key));
+    }
+    var k = String(key).toLowerCase().replace(/\s+/g, '-');
+    for (var i = 0; i < tracks.length; i++) {
+      var t = tracks[i];
+      var id = String(t.id || '').toLowerCase();
+      var title = String(t.title || '').toLowerCase().replace(/\s+/g, '-');
+      var src = String(t.src || '').toLowerCase();
+      if (id === k || title === k || src.indexOf(k) !== -1) return i;
+    }
+    return 0;
+  }
+
+  function pageTrackIndex(slug) {
+    slug = (slug == null) ? currentSlug() : slug;
+    var map = CFG.pages || {};
+    if (Object.prototype.hasOwnProperty.call(map, slug)) return resolveTrack(map[slug]);
+    if (CFG.fallback) return resolveTrack(CFG.fallback);
+    if (!slug || !tracks.length) return 0;
+    var h = 0;
+    for (var i = 0; i < slug.length; i++) h += slug.charCodeAt(i);
+    return h % tracks.length;
+  }
+
   function readState() {
+    var slug = currentSlug();
+    var pageTrack = pageTrackIndex(slug);
     try {
       var raw = localStorage.getItem(KEY);
-      if (!raw) return { on: false, i: 0, t: 0 };
+      if (!raw) return { on: false, i: pageTrack, t: 0, page: slug };
       var s = JSON.parse(raw);
-      var i = Math.max(0, Math.min(tracks.length - 1, parseInt(s.i, 10) || 0));
-      var t = Math.max(0, Number(s.t) || 0);
-      return { on: !!s.on, i: i, t: t };
+      var on = !!s.on;
+      if (s.page === slug) {
+        var i = Math.max(0, Math.min(tracks.length - 1, parseInt(s.i, 10) || 0));
+        var t = Math.max(0, Number(s.t) || 0);
+        return { on: on, i: i, t: t, page: slug };
+      }
+      /* New page: keep on/off, start this page's track from the beginning. */
+      return { on: on, i: pageTrack, t: 0, page: slug };
     } catch (e) {
-      return { on: false, i: 0, t: 0 };
+      return { on: false, i: pageTrack, t: 0, page: slug };
     }
   }
 
@@ -46,7 +89,12 @@
   var saveTimer = 0;
   function writeState() {
     try {
-      localStorage.setItem(KEY, JSON.stringify({ on: state.on, i: state.i, t: Math.floor(state.t || 0) }));
+      localStorage.setItem(KEY, JSON.stringify({
+        on: state.on,
+        i: state.i,
+        t: Math.floor(state.t || 0),
+        page: state.page || currentSlug()
+      }));
     } catch (e) {}
   }
   function scheduleSave() {

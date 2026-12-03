@@ -22,15 +22,15 @@ a{color:inherit}
 .pv-note a{color:var(--gold-soft);text-decoration:none;border-bottom:1px solid rgba(231,198,138,.5)}
 .pv-head{position:sticky;z-index:60;top:0;display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:16px 18px;background:radial-gradient(60% 140% at 8% 0%,rgba(196,59,110,.22),transparent 60%),linear-gradient(180deg,#1A1412,#211816);box-shadow:inset 0 -1px 0 rgba(231,198,138,.28)}
 .pv-head img{height:72px;width:auto}
-.pv-head nav{display:none;gap:1.6rem;font:600 .72rem/1 var(--f-u);letter-spacing:.2em;text-transform:uppercase}
+.pv-head nav{display:none;flex-wrap:wrap;justify-content:flex-end;gap:.9rem 1.2rem;font:600 .62rem/1 var(--f-u);letter-spacing:.16em;text-transform:uppercase;max-width:70%}
 .pv-head nav a{color:var(--paper);text-decoration:none;padding:.4rem 0;background:linear-gradient(#E7C68A,#E7C68A) 0 100%/0 1px no-repeat;transition:background-size .4s,color .3s}
 .pv-head nav a:hover,.pv-head nav a[aria-current]{color:#E7C68A;background-size:100% 1px}
 .pv-burger{width:46px;height:46px;border:1px solid rgba(255,253,249,.45);border-radius:50%;background:transparent;color:#FFFDF9;padding:0;cursor:pointer}
 .pv-burger i{display:block;width:18px;height:1px;background:currentColor;margin:5px auto}
 @media(min-width:900px){.pv-head nav{display:flex}.pv-burger{display:none}.pv-head{padding:22px 3rem}.pv-head img{height:96px}}
-.pv-drawer{position:fixed;inset:0;z-index:80;background:rgba(26,20,18,.94);color:var(--paper);padding:5.5rem 1.6rem 2rem;display:none;flex-direction:column;gap:1.4rem}
+.pv-drawer{position:fixed;inset:0;z-index:80;background:rgba(26,20,18,.94);color:var(--paper);padding:5.5rem 1.6rem 2rem;display:none;flex-direction:column;gap:1.1rem;overflow:auto}
 body.ams-ch-nav-open .pv-drawer{display:flex}
-.pv-drawer a{font:400 1.8rem/1.2 var(--f-d);text-decoration:none;color:var(--paper)}
+.pv-drawer a{font:400 1.55rem/1.2 var(--f-d);text-decoration:none;color:var(--paper)}
 .pv-drawer a[aria-current]{color:var(--gold-soft)}
 .pv-drawer p{margin:auto 0 0;font:italic 400 1.15rem/1.4 var(--f-d);color:rgba(255,253,249,.7)}
 .hero{padding:3.2rem 1.25rem 2.4rem}
@@ -38,6 +38,7 @@ body.ams-ch-nav-open .pv-drawer{display:flex}
 .kicker{display:flex;align-items:center;gap:.8rem;margin:0 0 1.1rem;font:600 .72rem/1 var(--f-u);letter-spacing:.28em;text-transform:uppercase;color:var(--deep)}
 .kicker::before{content:"";width:2rem;height:1px;background:currentColor;opacity:.6}
 .lede{max-width:36rem;font-size:1.28rem}
+.track-hint{margin:1.1rem 0 0;font:600 .68rem/1.4 var(--f-u);letter-spacing:.18em;text-transform:uppercase;color:var(--brand)}
 .wrap{width:min(100% - 2.5rem, 40rem);margin:0 auto 3.5rem}
 figure{margin:0 0 2rem}
 figure img{width:100%;border-radius:2px}
@@ -57,29 +58,39 @@ figcaption{margin-top:.6rem;font:600 .62rem/1 var(--f-u);letter-spacing:.16em;te
 </style>
 </head>
 <body>
-<p class="pv-note">Secret player preview · not the live site · <a href="index.html">Home</a> · <a href="journal.html">Journal</a> · tap Listen, then change page to try resume</p>
+<p class="pv-note">Secret player preview · not the live site · v1.1 · each page has its own song · on/off is remembered</p>
 <header class="pv-head">
   <a href="index.html"><img class="logo_image" src="assets/AMS-MAIN-WEB-LOGO-STACKED-LEFT.png" alt="Annalisa McCarthy Studio"></a>
   <nav aria-label="Primary">
-    <a href="index.html">Home</a>
-    <a href="journal.html" aria-current="page">Journal</a>
+<a href="index.html">Home</a>    
+<a href="about.html">About</a>    
+<a href="red-velvet-lounge.html">Red Velvet Lounge</a>    
+<a href="iced-vovo-soiree.html">Iced Vovo Soirée</a>    
+<a href="journal.html" aria-current="page">Journal</a>    
+<a href="contact.html">Contact</a>    
+<a href="starship-winnie.html">Starship Winnie</a>
   </nav>
   <button class="pv-burger" type="button" aria-label="Open menu" aria-expanded="false"><i></i><i></i><i></i></button>
 </header>
 <div class="pv-drawer menu_mobile" hidden>
   <a href="index.html">Home</a>
+  <a href="about.html">About</a>
+  <a href="red-velvet-lounge.html">Red Velvet Lounge</a>
+  <a href="iced-vovo-soiree.html">Iced Vovo Soirée</a>
   <a href="journal.html" aria-current="page">Journal</a>
+  <a href="contact.html">Contact</a>
+  <a href="starship-winnie.html">Starship Winnie</a>
   <p>Painted, spoken &amp; beautifully lived.</p>
 </div>
-
 <main>
   <section class="hero">
     <p class="kicker">Journal</p>
     <h1>Leave a little quiet, or turn the music on.</h1>
-    <p class="lede">Use this second page to check that the player remembers where you were. If the browser won’t start the sound by itself, the dock stays on and asks you to tap once more.</p>
+    <p class="lede">The Journal starts with You Started It, the same default as Contact — both are a conversation begun. If there are more pages than songs, the map wraps here on purpose.</p>
+    <p class="track-hint">This page starts with You Started It</p>
   </section>
   <div class="wrap">
-    <p>A second room, so you can walk from Home to here with a song still in mind. The visitor’s on or off choice is kept, and so is the place in the track.</p>
+    <p>Use this page to check that the player remembers on or off, but starts this room’s track rather than the last song.</p>
     <form class="form" action="#" method="post" onsubmit="return false">
       <label for="note-name">Name</label>
       <input id="note-name" name="name" autocomplete="name" placeholder="Your name">
@@ -90,7 +101,6 @@ figcaption{margin-top:.6rem;font:600 .62rem/1 var(--f-u);letter-spacing:.16em;te
     <p>When you tap into a field, the player steps out of the way so the keyboard and the form stay clear.</p>
   </div>
 </main>
-
 <footer class="ams-ft" id="ams-ft" data-ams-footer>
   <p class="ams-ft__kick">Stay a while</p>
   <p class="ams-ft__big">Painted, spoken &amp; <em>beautifully lived.</em></p>
@@ -104,18 +114,32 @@ figcaption{margin-top:.6rem;font:600 .62rem/1 var(--f-u);letter-spacing:.16em;te
   </a>
 </footer>
 <script>
+
 window.AMS_CH_PLAYER = {
   artist: 'Colour House',
   album: 'The Shelly Road Project',
   base: 'audio/',
+  basePath: location.hostname.indexOf('github.io') !== -1 ? '/ams-ch-w3q9' : '',
+  fallback: 'day-dreamer',
   tracks: [
-    { title: 'Lucky', src: '01-lucky.mp3', duration: 121 },
-    { title: 'You Started It', src: '02-you-started-it.mp3', duration: 243 },
-    { title: 'What Of It', src: '03-what-of-it.mp3', duration: 182 },
-    { title: 'Peak Hour', src: '04-peak-hour.mp3', duration: 230 },
-    { title: 'Behind Your Back', src: '05-behind-your-back.mp3', duration: 177 },
-    { title: 'Day Dreamer', src: '06-day-dreamer.mp3', duration: 275 }
-  ]
+    { id: 'lucky', title: 'Lucky', src: '01-lucky.mp3', duration: 121 },
+    { id: 'you-started-it', title: 'You Started It', src: '02-you-started-it.mp3', duration: 243 },
+    { id: 'what-of-it', title: 'What Of It', src: '03-what-of-it.mp3', duration: 182 },
+    { id: 'peak-hour', title: 'Peak Hour', src: '04-peak-hour.mp3', duration: 230 },
+    { id: 'behind-your-back', title: 'Behind Your Back', src: '05-behind-your-back.mp3', duration: 177 },
+    { id: 'day-dreamer', title: 'Day Dreamer', src: '06-day-dreamer.mp3', duration: 275 }
+  ],
+  pages: {
+    '': 'day-dreamer',
+    'about': 'what-of-it',
+    'red-velvet-lounge': 'peak-hour',
+    'iced-vovo-soiree': 'lucky',
+    'journal': 'you-started-it',
+    'contact': 'you-started-it',
+    'starship-winnie': 'behind-your-back',
+    'privacy-policy': 'what-of-it',
+    'very-mccarthy-christmas-63c3a9': 'lucky'
+  }
 };
 (function(){
   var b=document.querySelector('.pv-burger');
@@ -128,6 +152,7 @@ window.AMS_CH_PLAYER = {
     if(open) d.removeAttribute('hidden'); else d.setAttribute('hidden','');
   });
 })();
+
 </script>
 <script src="ams-colour-house-player.js" defer></script>
 </body>

@@ -58,7 +58,7 @@ figcaption{margin-top:.6rem;font:600 .62rem/1 var(--f-u);letter-spacing:.16em;te
 </style>
 </head>
 <body>
-<p class="pv-note">Secret player preview · not the live site · v1.2 · each page has its own song · on/off is remembered · pauses when you leave</p>
+<p class="pv-note">Secret player preview · not the live site · v1.2.1 · each page has its own song · on/off is remembered · pauses when you leave</p>
 <header class="pv-head">
   <a href="index.html"><img class="logo_image" src="assets/AMS-MAIN-WEB-LOGO-STACKED-LEFT.png" alt="Annalisa McCarthy Studio"></a>
   <nav aria-label="Primary">
@@ -124,6 +124,14 @@ window.AMS_CH_PLAYER = {
     { src: 'assets/shelly-road-project-256.jpg', sizes: '256x256', type: 'image/jpeg' }
   ],
   fallback: 'day-dreamer',
+  showAlbumLinks: true,
+  albumUrl: 'https://www.colourhouse.com.au/#SECT2',
+  albumLabel: 'Get the album',
+  outlets: [
+    { label: 'Apple Music', href: 'https://music.apple.com/au/album/shelly-road-project-ep/1631779551' },
+    { label: 'Spotify', href: 'https://open.spotify.com/album/4lCtyXmX0bufriqSzGxWHl' },
+    { label: 'Tidal', href: 'https://tidal.com/album/shelly-road-project/235413305' }
+  ],
   tracks: [
     { id: 'lucky', title: 'Lucky', src: '01-lucky.mp3', duration: 121 },
     { id: 'you-started-it', title: 'You Started It', src: '02-you-started-it.mp3', duration: 243 },

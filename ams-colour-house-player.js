@@ -135,6 +135,7 @@
     '<div class="ams-ch__panel" id="ams-ch-panel" hidden>' +
       '<p class="ams-ch__album" id="ams-ch-album"></p>' +
       '<ol class="ams-ch__list" id="ams-ch-list"></ol>' +
+      '<div class="ams-ch__get" id="ams-ch-get" hidden></div>' +
       '<p class="ams-ch__credit">Music by Colour House, from The Shelly Road Project.</p>' +
     '</div>' +
     '<div class="ams-ch__dock">' +
@@ -200,6 +201,38 @@
 
 
   albumEl.textContent = (CFG.artist || 'Colour House') + ' · ' + (CFG.album || 'The Shelly Road Project');
+
+
+  function buildAlbumLinks() {
+    var el = root.querySelector('#ams-ch-get');
+    if (!el) return;
+    var show = CFG.showAlbumLinks !== false;
+    var albumUrl = CFG.albumUrl || '';
+    var albumLabel = CFG.albumLabel || 'Get the album';
+    var outlets = CFG.outlets || [];
+    if (!show || (!albumUrl && !outlets.length)) {
+      el.setAttribute('hidden', '');
+      el.innerHTML = '';
+      return;
+    }
+    var html = '';
+    if (albumUrl) {
+      html += '<a class="ams-ch__get-primary" href="' + escapeAttr(albumUrl) + '" target="_blank" rel="noopener noreferrer">' + escapeAttr(albumLabel) + '</a>';
+    }
+    if (outlets.length) {
+      html += '<ul class="ams-ch__outlets">';
+      for (var i = 0; i < outlets.length; i++) {
+        var o = outlets[i];
+        if (!o || !o.href || !o.label) continue;
+        html += '<li><a href="' + escapeAttr(o.href) + '" target="_blank" rel="noopener noreferrer">' + escapeAttr(o.label) + '</a></li>';
+      }
+      html += '</ul>';
+    }
+    el.innerHTML = html;
+    el.removeAttribute('hidden');
+  }
+  buildAlbumLinks();
+
 
   function buildList() {
     listEl.innerHTML = '';

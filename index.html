@@ -58,7 +58,7 @@ figcaption{margin-top:.6rem;font:600 .62rem/1 var(--f-u);letter-spacing:.16em;te
 </style>
 </head>
 <body>
-<p class="pv-note">Secret player preview · not the live site · v1.1 · each page has its own song · on/off is remembered</p>
+<p class="pv-note">Secret player preview · not the live site · v1.2 · each page has its own song · on/off is remembered · pauses when you leave</p>
 <header class="pv-head">
   <a href="index.html"><img class="logo_image" src="assets/AMS-MAIN-WEB-LOGO-STACKED-LEFT.png" alt="Annalisa McCarthy Studio"></a>
   <nav aria-label="Primary">
@@ -116,6 +116,11 @@ window.AMS_CH_PLAYER = {
   album: 'The Shelly Road Project',
   base: 'audio/',
   basePath: location.hostname.indexOf('github.io') !== -1 ? '/ams-ch-w3q9' : '',
+  artwork: 'assets/shelly-road-project.jpg',
+  artworkSizes: [
+    { src: 'assets/shelly-road-project.jpg', sizes: '512x512', type: 'image/jpeg' },
+    { src: 'assets/shelly-road-project-256.jpg', sizes: '256x256', type: 'image/jpeg' }
+  ],
   fallback: 'day-dreamer',
   tracks: [
     { id: 'lucky', title: 'Lucky', src: '01-lucky.mp3', duration: 121 },

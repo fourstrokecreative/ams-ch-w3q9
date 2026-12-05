@@ -65,27 +65,43 @@
     return h % tracks.length;
   }
 
+  /*
+    localStorage policy (v1.2.0):
+    `on` is the listener's last explicit preference (dock toggle, picking a
+    track, or lock screen play / pause / stop). Backgrounding pauses playback
+    and shows the dock off so one tap resumes, but it does not write on=false.
+    `hiddenPause` is written only if this page stays hidden (app switch, lock,
+    Safari background). A later reload then starts off. In-site navigation
+    cancels that write, so the next page can still resume when `on` is true.
+    Coming back to a visible tab never auto-resumes.
+  */
+
   function readState() {
     var slug = currentSlug();
     var pageTrack = pageTrackIndex(slug);
     try {
       var raw = localStorage.getItem(KEY);
-      if (!raw) return { on: false, i: pageTrack, t: 0, page: slug };
+      if (!raw) return { on: false, i: pageTrack, t: 0, page: slug, hiddenPause: false };
       var s = JSON.parse(raw);
       var on = !!s.on;
+      var hiddenPause = !!s.hiddenPause;
       if (s.page === slug) {
         var i = Math.max(0, Math.min(tracks.length - 1, parseInt(s.i, 10) || 0));
         var t = Math.max(0, Number(s.t) || 0);
-        return { on: on, i: i, t: t, page: slug };
+        return { on: on, i: i, t: t, page: slug, hiddenPause: hiddenPause };
       }
-      /* New page: keep on/off, start this page's track from the beginning. */
-      return { on: on, i: pageTrack, t: 0, page: slug };
+      /* New page: keep on/off (and any hiddenPause from a lock/kill), start this page's track from the beginning. */
+      return { on: on, i: pageTrack, t: 0, page: slug, hiddenPause: hiddenPause };
     } catch (e) {
-      return { on: false, i: pageTrack, t: 0, page: slug };
+      return { on: false, i: pageTrack, t: 0, page: slug, hiddenPause: false };
     }
   }
 
   var state = readState();
+  var pausedByHide = !!state.hiddenPause;
+  var hiddenPauseSaved = !!state.hiddenPause;
+  var hideTimer = 0;
+  var mediaSessionReady = false;
   var saveTimer = 0;
   function writeState() {
     try {
@@ -93,7 +109,8 @@
         on: state.on,
         i: state.i,
         t: Math.floor(state.t || 0),
-        page: state.page || currentSlug()
+        page: state.page || currentSlug(),
+        hiddenPause: !!hiddenPauseSaved
       }));
     } catch (e) {}
   }
@@ -144,7 +161,7 @@
         '</button>' +
       '</div>' +
     '</div>' +
-    '<audio class="ams-ch__audio" preload="none" playsinline></audio>' +
+    '<audio class="ams-ch__audio no-mejs no-mediaelement" preload="none" playsinline></audio>' +
     '<div class="ams-ch__live" aria-live="polite" aria-atomic="true" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)"></div>';
 
   document.body.appendChild(root);
@@ -163,6 +180,24 @@
   var live = root.querySelector('.ams-ch__live');
   var audio = root.querySelector('.ams-ch__audio');
   audio.preload = 'none';
+  audio.removeAttribute('controls');
+  audio.removeAttribute('autoplay');
+  audio.classList.add('no-mejs', 'no-mediaelement');
+  /* If Hall already wrapped this tag, collapse the MediaElement chrome and
+     make sure its copy is not left playing on its own. Our dock still uses
+     the same <audio> node. */
+  function hideThemeSkin() {
+    var skins = root.querySelectorAll('.mejs-container, .mejs-controls');
+    for (var s = 0; s < skins.length; s++) {
+      skins[s].setAttribute('aria-hidden', 'true');
+    }
+    if (audio.autoplay) audio.autoplay = false;
+  }
+  hideThemeSkin();
+  if (window.MutationObserver) {
+    new MutationObserver(hideThemeSkin).observe(root, { childList: true, subtree: true });
+  }
+
 
   albumEl.textContent = (CFG.artist || 'Colour House') + ' · ' + (CFG.album || 'The Shelly Road Project');
 
@@ -187,7 +222,7 @@
   buildList();
 
   function setOpen(open) {
-    if (!state.on) open = false;
+    if (!state.on || pausedByHide) open = false;
     root.setAttribute('data-open', open ? 'true' : 'false');
     nowBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
     if (open) panel.removeAttribute('hidden');
@@ -206,6 +241,10 @@
     meter.setAttribute('aria-valuenow', String(Math.round(p)));
   }
 
+  function uiOn() {
+    return !!(state.on && !pausedByHide);
+  }
+
   function paint() {
     var t = tracks[state.i];
     titleEl.textContent = t.title;
@@ -216,10 +255,86 @@
       if (i === state.i) buttons[i].setAttribute('aria-current', 'true');
       else buttons[i].removeAttribute('aria-current');
     }
-    root.setAttribute('data-on', state.on ? 'true' : 'false');
-    power.setAttribute('aria-pressed', state.on ? 'true' : 'false');
-    power.setAttribute('aria-label', state.on ? 'Turn sound off' : 'Turn sound on');
-    if (!state.on) setOpen(false);
+    var on = uiOn();
+    root.setAttribute('data-on', on ? 'true' : 'false');
+    power.setAttribute('aria-pressed', on ? 'true' : 'false');
+    power.setAttribute('aria-label', on ? 'Turn sound off' : 'Turn sound on');
+    if (!on) setOpen(false);
+  }
+
+  function resolveUrl(src) {
+    if (!src) return '';
+    try { return new URL(src, document.baseURI).href; } catch (e) { return src; }
+  }
+
+  function artworkList() {
+    var list = [];
+    var sizes = CFG.artworkSizes;
+    if (sizes && sizes.length) {
+      for (var i = 0; i < sizes.length; i++) {
+        var item = sizes[i];
+        if (!item || !item.src) continue;
+        list.push({
+          src: resolveUrl(item.src),
+          sizes: item.sizes || '512x512',
+          type: item.type || 'image/jpeg'
+        });
+      }
+    }
+    if (!list.length && CFG.artwork) {
+      list.push({ src: resolveUrl(CFG.artwork), sizes: '512x512', type: 'image/jpeg' });
+    }
+    return list;
+  }
+
+  function syncMediaSession(playbackState) {
+    if (!('mediaSession' in navigator)) return;
+    var t = tracks[state.i];
+    if (!t) return;
+    try {
+      var meta = {
+        title: t.title,
+        artist: CFG.artist || 'Colour House',
+        album: CFG.album || 'The Shelly Road Project'
+      };
+      var art = artworkList();
+      if (art.length) meta.artwork = art;
+      navigator.mediaSession.metadata = new MediaMetadata(meta);
+    } catch (e) {}
+    try {
+      navigator.mediaSession.playbackState = playbackState || (audio.paused ? 'paused' : 'playing');
+    } catch (e) {}
+    try {
+      var dur = audio.duration || t.duration || 0;
+      var pos = audio.currentTime || state.t || 0;
+      if (dur && isFinite(dur) && isFinite(pos)) {
+        navigator.mediaSession.setPositionState({
+          duration: dur,
+          playbackRate: 1,
+          position: Math.max(0, Math.min(pos, dur))
+        });
+      }
+    } catch (e) {}
+    if (!mediaSessionReady) {
+      mediaSessionReady = true;
+      bindMediaSession();
+    }
+  }
+
+  function bindMediaSession() {
+    var ms = navigator.mediaSession;
+    var bind = function (action, fn) {
+      try { ms.setActionHandler(action, fn); } catch (e) {}
+    };
+    bind('play', function () {
+      pausedByHide = false;
+      hiddenPauseSaved = false;
+      turnOn();
+    });
+    /* Explicit Control Centre / lock screen pause or stop: treat as the user turning sound off. */
+    bind('pause', function () { turnOff(); });
+    bind('stop', function () { turnOff(); });
+    bind('nexttrack', function () { next(false); });
   }
 
   function loadTrack(i, time) {
@@ -236,16 +351,29 @@
     if (audio.readyState >= 1) applyTime();
     else audio.addEventListener('loadedmetadata', applyTime, { once: true });
     paint();
+    syncMediaSession(audio.paused ? 'paused' : 'playing');
   }
 
   function tryPlay() {
     var p = audio.play();
     if (p && p.then) {
-      p.then(function () { setNeedsGesture(false); }).catch(function () { setNeedsGesture(true); });
+      p.then(function () {
+        setNeedsGesture(false);
+        syncMediaSession('playing');
+      }).catch(function () {
+        setNeedsGesture(true);
+        syncMediaSession('paused');
+      });
     }
   }
 
+  function clearHidePause() {
+    pausedByHide = false;
+    hiddenPauseSaved = false;
+  }
+
   function turnOn() {
+    clearHidePause();
     state.on = true;
     loadTrack(state.i, state.t);
     tryPlay();
@@ -255,17 +383,36 @@
   }
 
   function turnOff() {
+    clearHidePause();
     state.on = false;
     state.t = audio.currentTime || state.t || 0;
-    audio.pause();
+    try { audio.pause(); } catch (e) {}
     setNeedsGesture(false);
     setOpen(false);
     writeState();
     live.textContent = 'Sound off';
     paint();
+    syncMediaSession('paused');
+  }
+
+  function resumeAfterHide() {
+    clearHidePause();
+    if (!state.on) {
+      turnOn();
+      return;
+    }
+    loadTrack(state.i, state.t);
+    tryPlay();
+    writeState();
+    live.textContent = 'Playing ' + tracks[state.i].title + ' by Colour House';
+    paint();
   }
 
   function toggle() {
+    if (pausedByHide) {
+      resumeAfterHide();
+      return;
+    }
     if (root.classList.contains('is-needs-gesture') && state.on) {
       tryPlay();
       return;
@@ -277,6 +424,7 @@
   function next(auto) {
     state.i = (state.i + 1) % tracks.length;
     state.t = 0;
+    if (pausedByHide) clearHidePause();
     loadTrack(state.i, 0);
     if (state.on) tryPlay();
     writeState();
@@ -284,10 +432,11 @@
   }
 
   function choose(i) {
-    if (i === state.i && state.on && !root.classList.contains('is-needs-gesture')) {
+    if (i === state.i && state.on && !pausedByHide && !root.classList.contains('is-needs-gesture')) {
       setOpen(false);
       return;
     }
+    clearHidePause();
     state.i = i;
     state.t = 0;
     state.on = true;
@@ -298,9 +447,56 @@
     paint();
   }
 
+  function pauseForHide() {
+    state.t = audio.currentTime || state.t || 0;
+    try { audio.pause(); } catch (e) {}
+    pausedByHide = true;
+    setNeedsGesture(false);
+    setOpen(false);
+    paint();
+    syncMediaSession('paused');
+    writeState();
+  }
+
+  function armHiddenPauseSave() {
+    if (hideTimer) window.clearTimeout(hideTimer);
+    hideTimer = window.setTimeout(function () {
+      hideTimer = 0;
+      if (document.hidden && pausedByHide) {
+        hiddenPauseSaved = true;
+        writeState();
+      }
+    }, 800);
+  }
+
+  function onPageHide(e) {
+    state.t = audio.currentTime || state.t || 0;
+    try { audio.pause(); } catch (err) {}
+    if (e && e.persisted) {
+      pausedByHide = true;
+      hiddenPauseSaved = true;
+      setNeedsGesture(false);
+      setOpen(false);
+      paint();
+      syncMediaSession('paused');
+      writeState();
+      return;
+    }
+    if (hideTimer) {
+      window.clearTimeout(hideTimer);
+      hideTimer = 0;
+    }
+    /* Navigation or tab close: keep the on preference so the next page can resume. */
+    writeState();
+  }
+
   power.addEventListener('click', toggle);
   nextBtn.addEventListener('click', function () { next(false); });
   nowBtn.addEventListener('click', function () {
+    if (pausedByHide) {
+      resumeAfterHide();
+      return;
+    }
     if (root.classList.contains('is-needs-gesture')) {
       tryPlay();
       return;
@@ -314,21 +510,34 @@
   });
 
   audio.addEventListener('timeupdate', function () {
-    if (!state.on) return;
+    if (!state.on || pausedByHide) return;
     state.t = audio.currentTime || 0;
     setProgress(state.t, audio.duration || tracks[state.i].duration || 0);
     scheduleSave();
   });
   audio.addEventListener('ended', function () { next(true); });
-  audio.addEventListener('playing', function () { setNeedsGesture(false); });
+  audio.addEventListener('playing', function () {
+    setNeedsGesture(false);
+    syncMediaSession('playing');
+  });
   audio.addEventListener('pause', function () {
     if (state.on) state.t = audio.currentTime || state.t;
     writeState();
+    if (pausedByHide || !state.on) syncMediaSession('paused');
   });
 
-  window.addEventListener('pagehide', writeState);
+  window.addEventListener('pagehide', onPageHide);
+  window.addEventListener('freeze', function () {
+    pauseForHide();
+    hiddenPauseSaved = true;
+    writeState();
+  });
   document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'hidden') writeState();
+    if (document.hidden) {
+      pauseForHide();
+      armHiddenPauseSave();
+    }
+    /* visible again: do not auto-resume. The dock stays off until a tap. */
   });
 
   document.addEventListener('keydown', function (e) {
@@ -385,9 +594,15 @@
   });
 
   paint();
-  if (state.on) {
+  if (state.on && !pausedByHide && !document.hidden) {
     loadTrack(state.i, state.t);
     tryPlay();
+  } else if (state.on && (pausedByHide || document.hidden)) {
+    pausedByHide = true;
+    loadTrack(state.i, state.t);
+    paint();
+    syncMediaSession('paused');
+    setProgress(state.t || 0, tracks[state.i] && tracks[state.i].duration || 0);
   } else {
     setProgress(0, 0);
   }

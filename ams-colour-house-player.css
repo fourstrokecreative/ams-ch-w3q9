@@ -150,3 +150,34 @@
 html.menu_mobile_opened .ams-ch,
 body.menu_mobile_opened .ams-ch,
 .menu_mobile.opened ~ * .ams-ch{opacity:0;visibility:hidden;pointer-events:none}
+
+
+/* Hall (Ancora) hall_init_media_elements() skins every <audio> that is not
+   .no-mejs / .no-mediaelement into a 40px-high, full-width MediaElement bar
+   (play, 00:00, scrubber, 00:00). That bar was appearing under our dock on
+   every page. Hide only the chrome inside .ams-ch — never the dock — and keep
+   the media node in the tree so iOS can still play. Do not use display:none. */
+.ams-ch > audio,
+.ams-ch audio.ams-ch__audio,
+.ams-ch .mejs-container,
+.ams-ch .mejs-inner,
+.ams-ch .mejs-controls,
+.ams-ch .mejs-layers,
+.ams-ch .mejs-layer {
+  position: absolute !important;
+  left: 0 !important;
+  bottom: 0 !important;
+  width: 1px !important;
+  height: 1px !important;
+  max-width: 1px !important;
+  max-height: 1px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  clip: rect(0, 0, 0, 0) !important;
+  border: 0 !important;
+  -webkit-appearance: none;
+  appearance: none;
+}
